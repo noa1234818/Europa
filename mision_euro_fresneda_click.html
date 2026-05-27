@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Euro-Mission: IES La Fresneda Security Game</title>
+    <style>
+        :root {
+            --primary: #003399; /* Azul UE */
+            --accent: #FFCC00;  /* Amarillo UE */
+            --dark: #02050a;
+            --light: #e6f0ff;
+            --success: #00ff66;
+            --error: #ff3333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: var(--dark);
+            background-image: radial-gradient(circle, #05122c 10%, #02050a 90%);
+            color: var(--light);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            user-select: none;
+        }
+
+        .arcade-cabinet {
+            background: #001133;
+            border: 10px solid #002266;
+            border-bottom-width: 25px;
+            border-top-width: 25px;
+            border-radius: 20px;
+            box-shadow: 0 0 35px rgba(0, 51, 153, 0.6), inset 0 0 20px #000;
+            width: 100%;
+            max-width: 650px;
+            padding: 5px;
+        }
+
+        .marquee {
+            background: #000;
+            border: 3px solid var(--accent);
+            text-align: center;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+
+        .marquee h1 {
+            color: var(--accent);
+            font-size: 1.8rem;
+            text-shadow: 0 0 10px var(--accent), 0 0 20px var(--error);
+            letter-spacing: 2px;
+            animation: flicker 2s infinite;
+        }
+
+        .fresneda-tag {
+            font-size: 0.8rem;
+            color: #fff;
+            background: var(--primary);
+            padding: 2px 8px;
+            display: inline-block;
+            margin-top: 5px;
+            border-radius: 3px;
+            border: 1px solid var(--accent);
+            font-weight: bold;
+        }
+
+        .screen-bezel {
+            background: #000;
+            border: 4px solid #111;
+            border-radius: 10px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .screen-bezel::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.3) 50%);
+            background-size: 100% 4px;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .screen { display: none; }
+        .active { display: block; }
+
+        .lang-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .lang-btn {
+            background: #111;
+            color: #666;
+            border: 2px solid #333;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .lang-btn.selected {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: #001f5c;
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--accent);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .form-control {
+            width: 100%;
+            background: #01050f;
+            border: 2px solid var(--primary);
+            color: #fff;
+            padding: 8px;
+            font-family: monospace;
+            font-size: 1rem;
+        }
+
+        .arcade-btn {
+            background: #001f5c;
+            color: white;
+            border: 3px solid var(--accent);
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+            margin-top: 15px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 0 #000c24;
+        }
+
+        .arcade-btn:hover {
+            background: var(--accent);
+            color: #000;
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px dotted var(--primary);
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+
+        /* ÁREA DEL NUEVO JUEGO DINÁMICO RE-DISEÑADO (ZONA DE PULSAR) */
+        .game-zone {
+            width: 100%;
+            height: 230px;
+            background: #010816;
+            border: 3px double var(--primary);
+            position: relative;
+            overflow: hidden;
+            cursor: crosshair;
+            margin-bottom: 15px;
+        }
+
+        .target-shield {
+            width: 55px;
+            height: 55px;
+            background: var(--primary);
+            border: 3px solid var(--accent);
+            border-radius: 50%;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 0 12px var(--accent);
+            transition: top 0.4s ease, left 0.4s ease;
+        }
+
+        /* INSTRUCCIONES EN PANTALLA INICIAL */
+        .instruction-box {
+            background: #050000;
+            border: 2px solid var(--error);
+            padding: 12px;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .instruction-title {
+            color: var(--error);
+            font-weight: bold;
+            font-size: 1.05rem;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .instruction-text {
+            font-size: 0.88rem;
+            line-height: 1.4;
+            color: #ddd;
+        }
+
+        /* PREGUNTAS */
+        .question-box {
+            font-size: 1.15rem;
+            margin-bottom: 20px;
+            line-height: 1.4;
+            text-align: left;
+            color: #fff;
+            background: #0c0202;
+            border: 2px dashed var(--error);
+            padding: 15px;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-item {
+            background: #01040a;
+            color: var(--light);
+            border: 2px solid #001f5c;
+            padding: 12px 15px;
+            text-align: left;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .option-item:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: #001133;
+        }
+
+        .correct { background: #002b11 !important; border-color: var(--success) !important; color: var(--success) !important; }
+        .wrong { background: #330000 !important; border-color: var(--error) !important; color: var(--error) !important; }
+
+        .feedback-box { margin-top: 15px; min-height: 35px; font-weight: bold; }
+
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% { text-shadow: 0 0 10px var(--accent); color: var(--accent); }
+            20%, 24%, 55% { text-shadow: none; color: #443700; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="arcade-cabinet">
+        <div class="marquee">
+            <h1>EURO-HACK 2026</h1>
+            <div class="fresneda-tag">IES LA FRESNEDA</div>
+        </div>
+
+        <div class="screen-bezel">
+            
+            <!-- PANTALLA INICIAL CON INSTRUCCIONES DEFINIDAS -->
+            <div id="scr-start" class="screen active">
+                <div class="lang-container">
+                    <button class="lang-btn selected" onclick="changeLang('es', this)">ESP 🇪🇸</button>
+                    <button class="lang-btn" onclick="changeLang('en', this)">ENG 🇬🇧</button>
+                    <button class="lang-btn" onclick="changeLang('it', this)">ITA 🇮🇹</button>
+                </div>
+
+                <div class="instruction-box">
+                    <div id="t-ins-title" class="instruction-title"></div>
+                    <div id="t-ins-text" class="instruction-text"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Nombre / Name / Nome</label>
+                    <input type="text" id="inp-name" class="form-control" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Apellido / Surname / Cognome</label>
+                    <input type="text" id="inp-surname" class="form-control" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Curso / Grade / Corso</label>
+                    <input type="text" id="inp-grade" class="form-control" placeholder="1º ESO" autocomplete="off">
+                </div>
+
+                <button class="arcade-btn" id="b-start" onclick="initGame()"></button>
+            </div>
+
+            <!-- JUEGO DINÁMICO FÁCIL: PULSAR EL ESCUDO DE LA UE -->
+            <div id="scr-action" class="screen">
+                <div class="hud">
+                    <span id="act-user"></span>
+                    <span id="act-lvl"></span>
+                    <span id="act-lives"></span>
+                </div>
+                
+                <p id="t-play-tip" style="color: var(--accent); font-size: 0.85rem; margin-bottom: 8px; text-align: center; font-weight: bold;"></p>
+                
+                <div class="game-zone" onclick="clickOnVirusZone()">
+                    <!-- El escudo dorado de la UE que el alumno debe pulsar -->
+                    <div id="eu-shield" class="target-shield" onclick="clickOnShield(event)">🇪🇺</div>
+                </div>
+            </div>
+
+            <!-- PANTALLA DE PREGUNTAS (CORTAFUEGOS TRAS FALLAR O PINCHAR FUERA) -->
+            <div id="scr-quiz" class="screen">
+                <div class="hud">
+                    <span id="q-user"></span>
+                    <span id="q-lives"></span>
+                </div>
+                <div style="color: var(--error); font-weight: bold; font-size: 0.9rem; text-align: center; margin-bottom: 10px; text-transform: uppercase;">⚠️ CORTAFUEGOS ACTIVADO: RESPONDE LA PREGUNTA ⚠️</div>
+                
+                <div class="question-box" id="q-text"></div>
+                <div class="options-list" id="q-options"></div>
+                
+                <div class="feedback-box" id="fb-text"></div>
+                <button class="arcade-btn" id="b-next" style="display:none;" onclick="applyQuizResult()"></button>
+            </div>
+
+            <!-- FINAL -->
+            <div id="scr-end" class="screen" style="text-align: center;">
+                <h2 id="e-title" style="font-size: 2rem; margin-bottom: 15px;"></h2>
+                <p id="e-body" style="font-size: 1.1rem; line-height: 1.5; margin-bottom: 25px; white-space: pre-line;"></p>
+                <div style="font-size: 0.9rem; color: var(--accent); font-weight: bold; margin-bottom: 15px;">IES LA FRESNEDA</div>
+                <button class="arcade-btn" id="b-restart" onclick="restartGame()"></button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // TRADUCCIONES E INSTRUCCIONES CLARAS AL INICIO
+        const langData = {
+            es: {
+                insTitle: "🚨 INSTRUCCIONES DEL JUEGO 🚨",
+                insText: "1. En cada nivel, aparecerá un escudo de la Unión Europea (🇪🇺) moviéndose por la pantalla informática.\n2. Haz clic o pulsa **2 veces** sobre el escudo para asegurar el nodo.\n3. **¡CUIDADO!** Si pinchas fuera del escudo o tardas mucho, el hacker activará un virus y tendrás que responder una pregunta para no perder una vida.\n\nNivel adaptado y fácil para 1º ESO.",
+                start: "ENTRAR AL SISTEMA INFECTADO 🔊", next: "REPARAR NODO Y CONTINUAR >", restart: "FORZAR REINICIO", lvl: "NIVEL", ok: "✔ ACCESO CONCEDIDO", err: "✘ ERROR DE CONEXIÓN / VIDA PERDIDA",
+                playTip: "¡Pulsa el escudo 🇪🇺 2 veces! Evita pinchar en el espacio oscuro.",
+                winT: "🇪🇺 ¡SISTEMA SALVADO! 🇪🇺", winB: "IES LA FRESNEDA\nAgente: {name} {surname}\nCurso: {grade}\n\n¡Has purgado el virus y salvado los datos europeos con éxito!",
+                overT: "💥 GAME OVER 💥", overB: "IES LA FRESNEDA\nAgente: {name} {surname}\nCurso: {grade}\n\nEl virus del hacker ha destruido la base de datos.",
+                qs: [
+                    { q: "Viajas de España a Francia. ¿Qué necesitas obligatoriamente para cruzar la frontera?", o: ["Solo tu DNI (Espacio Schengen)", "Pasaporte y visado", "Cambiar monedas"], c: 0 },
+                    { q: "¿Quién compuso el himno oficial de la Unión Europea?", o: ["Mozart", "Ludwig van Beethoven", "Un grupo de Rock"], c: 1 },
+                    { q: "Vas a Italia, Grecia y Portugal. ¿Qué moneda oficial usarás?", o: ["El Dólar", "La Peseta", "El Euro"], c: 2 },
+                    { q: "¿Por qué se celebra el Día de Europa el 9 de mayo?", o: ["Declaración Schuman de 1950", "Se inventó internet", "Cumpleaños del Rey"], c: 0 }
+                ]
+            },
+            en: {
+                insTitle: "🚨 GAME INSTRUCTIONS 🚨",
+                insText: "1. In each level, a European Union shield (🇪🇺) will move across the screen.\n2. Click or tap **2 times** on the shield to secure the data node.\n3. **WATCH OUT!** If you miss and click the dark zone, the hacker triggers a virus and you must answer a question correctly to defend your lives.\n\nEasy level for 1st Secondary.",
+                start: "ENTER INFECTED SYSTEM 🔊", next: "REPAIR NODE & CONTINUE >", restart: "FORCE REBOOT", lvl: "LEVEL", ok: "✔ FIREWALL RESTORED", err: "✘ CRITICAL ERROR: LIFE LOST",
+                playTip: "Tap the 🇪🇺 shield 2 times! Do not click on the dark background.",
+                winT: "🇪🇺 SYSTEM SECURED 🇪🇺", winB: "IES LA FRESNEDA\nAgent: {name} {surname}\nGrade: {grade}\n\nYou purged the virus and saved European data successfully!",
+                overT: "💥 GAME OVER 💥", overB: "IES LA FRESNEDA\nAgent: {name} {surname}\nGrade: {grade}\n\nThe hacker's virus destroyed the database.",
+                qs: [
+                    { q: "Traveling from Spain to France. What do you need to cross?", o: ["Only ID (Schengen Area)", "Passport and visa", "Change currencies"], c: 0 },
+                    { q: "Who composed the European Anthem?", o: ["Mozart", "Ludwig van Beethoven", "A rock band"], c: 1 },
+                    { q: "In Italy, Greece, and Portugal, what currency do you use?", o: ["The Dollar", "The Peseta", "The Euro"], c: 2 },
+                    { q: "Why is Europe Day on May 9th?", o: ["Schuman Declaration (1950)", "Internet was invented", "King's birthday"], c: 0 }
+                ]
+            },
+            it: {
+                insTitle: "🚨 ISTRUZIONI DI GIOCO 🚨",
+                insText: "1. In ogni livello, uno scudo dell'Unione Europea (🇪🇺) si muoverà sullo schermo.\n2. Clicca o premi **2 volte** sullo scudo per salvare il nodo.\n3. **ATTENZIONE!** Se sbagli e clicchi sullo sfondo scuro, si attiva il virus e devi rispondere alla domanda per non perdere vite.",
+                start: "ENTRA NEL SISTEMA INFETTO 🔊", next: "RIPARA E CONTINUA >", restart: "FORZA RIAVVO", lvl: "LIVELLO", ok: "✔ ACCESS CONSENTITO", err: "✘ ERRORE: VITA PERSA",
+                playTip: "Premi lo scudo 🇪🇺 2 volte! Non cliccare sullo sfondo vuoto.",
+                winT: "🇪🇺 SISTEMA SALVATO 🇪🇺", winB: "IES LA FRESNEDA\nAgente: {name} {surname}\nCorso: {grade}\n\nHai eliminato il virus e salvato i dati europei!",
+                overT: "💥 GAME OVER 💥", overB: "IES LA FRESNEDA\nAgente: {name} {surname}\nCorso: {grade}\n\nIl virus dell'hacker ha distrutto il database.",
+                qs: [
+                    { q: "Viaggi dalla Spagna alla Francia. Cosa ti serve per la frontiera?", o: ["Solo la carta d'identità (Schengen)", "Passaporto e visto", "Cambiare valuta"], c: 0 },
+                    { q: "Chi ha composto l'inno dell'Unione Europea?", o: ["Mozart", "Ludwig van Beethoven", "Un gruppo attuale"], c: 1 },
+                    { q: "In Italia, Grecia e Portogallo, quale valuta usi?", o: ["Il Dollaro", "La Peseta", "L'Euro"], c: 2 },
+                    { q: "Perché si festeggia l'Europa il 9 maggio?", o: ["Dichiarazione Schuman (1950)", "È nato internet", "Compleanno del Re"], c: 0 }
+                ]
+            }
+        };
+
+        let currentLang = 'es', currentLvl = 0, lives = 3;
+        let uName = '', uSurname = '', uGrade = '';
+        let shieldClicks = 0;
+        let moveInterval = null;
+
+        // AUDIO CONTEXT
+        let audioCtx = null;
+        let ambientOsc1 = null, ambientOsc2 = null, ambientGain = null;
+
+        function changeLang(l, btn) {
+            currentLang = l;
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('t-ins-title').innerText = langData[currentLang].insTitle;
+            document.getElementById('t-ins-text').innerText = langData[currentLang].insText;
+            document.getElementById('b-start').innerText = langData[currentLang].start;
+        }
+
+        function initGame() {
+            uName = document.getElementById('inp-name').value.trim() || 'XYZ';
+            uSurname = document.getElementById('inp-surname').value.trim() || 'AGENT';
+            uGrade = document.getElementById('inp-grade').value.trim() || '1º ESO';
+            
+            startHorrorMusic();
+
+            document.getElementById('scr-start').classList.remove('active');
+            
+            currentLvl = 0; 
+            lives = 3; 
+            
+            startActionPhase();
+        }
+
+        // FASE DINÁMICA MEJORADA (MÁS FÁCIL Y SE ENTIENDE MEJOR)
+        function startActionPhase() {
+            document.getElementById('scr-quiz').classList.remove('active');
+            document.getElementById('scr-action').classList.add('active');
+            
+            let t = langData[currentLang];
+            document.getElementById('act-user').innerText = `${uName} [${uGrade}]`;
+            document.getElementById('act-lvl').innerText = `${t.lvl}: ${currentLvl+1}/4`;
+            document.getElementById('act-lives').innerText = "❤️".repeat(lives) + "🖤".repeat(3-lives);
+            document.getElementById('t-play-tip').innerText = t.playTip;
+
+            shieldClicks = 0;
+            moveShield();
+
+            // El escudo cambia de lugar despacio para que sea fácil pincharlo
+            if(moveInterval) clearInterval(moveInterval);
+            moveInterval = setInterval(moveShield, 1000 - (currentLvl * 100)); 
+        }
+
+        function moveShield() {
+            const zone = document.querySelector('.game-zone');
+            const shield = document.getElementById('eu-shield');
+            
+            // Calcular posiciones aleatorias dentro del recuadro
+            const maxX = zone.clientWidth - shield.clientWidth;
+            const maxY = zone.clientHeight - shield.clientHeight;
+            
+            const randomX = Math.floor(Math.random() * maxX);
+            const randomY = Math.floor(Math.random() * maxY);
+            
+            shield.style.left = randomX + 'px';
+            shield.style.top = randomY + 'px';
+        }
+
+        // SI PINCHA CON ÉXITO EL ESCUDO DE LA UE
+        function clickOnShield(event) {
+            event.stopPropagation(); // Evita que se active el clic de fallo
+            shieldClicks++;
+            playSound(true);
+
+            // Efecto visual rápido de acierto
+            const shield = document.getElementById('eu-shield');
+            shield.style.background = 'var(--success)';
+            setTimeout(() => { shield.style.background = 'var(--primary)'; }, 200);
+
+            if (shieldClicks >= 2) {
+                clearInterval(moveInterval);
+                currentLvl++;
+                if (currentLvl >= 4) {
+                    endGame(true);
+                } else {
+                    startActionPhase();
+                }
+            } else {
+                moveShield();
+            }
+        }
+
+        // SI FALLA Y PINCHA EN LA ZONA OSCURA (VIRUS DEL HACKER)
+        function clickOnVirusZone() {
+            clearInterval(moveInterval);
+            playSound(false);
+            launchQuizScreen(); // Va directo a la pregunta del cortafuegos
+        }
+
+        // PANTALLA DE PREGUNTAS (CORTAFUEGOS DE PROTECCIÓN)
+        function launchQuizScreen() {
+            document.getElementById('scr-action').classList.remove('active');
+            document.getElementById('scr-quiz').classList.add('active');
+
+            let t = langData[currentLang];
+            document.getElementById('q-user').innerText = `${uName} [${uGrade}]`;
+            document.getElementById('q-lives').innerText = "❤️".repeat(lives) + "🖤".repeat(3-lives);
+            
+            let q = t.qs[currentLvl];
+            document.getElementById('q-text').innerText = q.q;
+            document.getElementById('fb-text').innerText = '';
+            document.getElementById('b-next').style.display = 'none';
+
+            let oBox = document.getElementById('q-options');
+            oBox.innerHTML = '';
+            
+            q.o.forEach((opt, idx) => {
+                let b = document.createElement('button');
+                b.className = 'option-item';
+                b.innerText = opt;
+                b.onclick = () => checkQuizAnswer(idx, b);
+                oBox.appendChild(b);
+            });
+        }
+
+        function checkQuizAnswer(idx, btn) {
+            let t = langData[currentLang];
+            let q = t.qs[currentLvl];
+            let items = document.querySelectorAll('#q-options .option-item');
+            
+            items.forEach(b => b.disabled = true);
+            
+            if (idx === q.c) {
+                btn.classList.add('correct');
+                document.getElementById('fb-text').innerText = t.ok;
+                document.getElementById('fb-text').style.color = 'var(--success)';
+                playSound(true);
+            } else {
+                btn.classList.add('wrong');
+                items[q.c].classList.add('correct');
+                document.getElementById('fb-text').innerText = t.err;
+                document.getElementById('fb-text').style.color = 'var(--error)';
+                playSound(false);
+                lives--;
+            }
+
+            document.getElementById('q-lives').innerText = "❤️".repeat(lives) + "🖤".repeat(3-lives);
+            document.getElementById('b-next').innerText = t.next;
+            document.getElementById('b-next').style.display = 'block';
+        }
+
+        function applyQuizResult() {
+            if (lives <= 0) {
+                endGame(false);
+            } else {
+                // Tras la pregunta, vuelve al juego interactivo para intentar completar el nivel
+                startActionPhase();
+            }
+        }
+
+        // PANTALLA FINAL
+        function endGame(win) {
+            if(moveInterval) clearInterval(moveInterval);
+            document.getElementById('scr-action').classList.remove('active');
+            document.getElementById('scr-quiz').classList.remove('active');
+            document.getElementById('scr-end').classList.add('active');
+            stopHorrorMusic();
+            
+            let t = langData[currentLang];
+            let body = (win ? t.winB : t.overB).replace('{name}', uName).replace('{surname}', uSurname).replace('{grade}', uGrade);
+            document.getElementById('e-title').innerText = win ? t.winT : t.overT;
+            document.getElementById('e-title').style.color = win ? 'var(--success)' : 'var(--error)';
+            document.getElementById('e-body').innerText = body;
+            document.getElementById('b-restart').innerText = t.restart;
+        }
+
+        function restartGame() {
+            document.getElementById('scr-end').classList.remove('active');
+            document.getElementById('scr-start').classList.add('active');
+            updateUI();
+        }
+
+        // GENERADOR DE MÚSICA DE TERROR ADAPTADO
+        function startHorrorMusic() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                if (ambientOsc1) return;
+
+                ambientGain = audioCtx.createGain();
+                ambientGain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+
+                let filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(140, audioCtx.currentTime);
+
+                ambientOsc1 = audioCtx.createOscillator();
+                ambientOsc1.type = 'sawtooth';
+                ambientOsc1.frequency.setValueAtTime(48, audioCtx.currentTime);
+
+                ambientOsc2 = audioCtx.createOscillator();
+                ambientOsc2.type = 'sine';
+                ambientOsc2.frequency.setValueAtTime(51.5, audioCtx.currentTime);
+
+                ambientOsc1.connect(filter);
+                ambientOsc2.connect(filter);
+                filter.connect(ambientGain);
+                ambientGain.connect(audioCtx.destination);
+
+                ambientOsc1.start();
+                ambientOsc2.start();
+
+                setInterval(() => {
+                    if (audioCtx && audioCtx.state === 'running' && ambientOsc1) {
+                        let f1 = 47 + Math.random() * 3;
+                        ambientOsc1.frequency.linearRampToValueAtTime(f1, audioCtx.currentTime + 0.4);
+                    }
+                }, 500);
+            } catch (e) {}
+        }
+
+        function stopHorrorMusic() {
+            try {
+                if (ambientOsc1) { ambientOsc1.stop(); ambientOsc1 = null; }
+                if (ambientOsc2) { ambientOsc2.stop(); ambientOsc2 = null; }
+            } catch (e) {}
+        }
+
+        function playSound(win) {
+            if (!audioCtx) return;
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                if (win) {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(640, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                } else {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                }
+                osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+            } catch (e) {}
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
